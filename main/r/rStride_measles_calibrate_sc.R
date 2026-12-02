@@ -40,6 +40,9 @@
 #   STEP 4  tracing efficiency "other"      targets: case curve, final size,
 #                                            share of runs that take off,
 #                                            share of cases traced
+#   STEP 4b January surge (optional)       extra community contacts over the
+#                                            holidays and extra school contacts after
+#                                            reopening; target: case curve
 #   STEP 5  check run with 100 seeds: model vs all targets, and the values to
 #           use in the simulation scripts
 #   STEP 6  transfer to CT, ME, MN, OH, TX: uptake from each region's exemption
@@ -63,6 +66,8 @@
 #     When only the adult immunity file changes: steps 3-5.
 #   - Second round (step 5 says the adult share is off): run step 3 again
 #     (it then uses the step-4 values), then steps 4 and 5.
+#   - Step 4b is optional. When calib_dir/step4b_best.csv exists, steps 3, 4
+#     and 5 keep the January surge it chose; delete that file to drop the surge.
 #
 # rStride functions used (the model interface, not defined here):
 #   get_default_param(), .rstride$get_full_grid_exp_design(), run_rStride(),
@@ -186,6 +191,25 @@ grid_tracing_other <- c(0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50, 0.60)
 num_seeds_scan     <- 40     # step 3
 num_seeds_tracing  <- 100    # step 4 (one parameter only, so more seeds per value)
 num_seeds_check    <- 100    # step 5
+
+## ---- step 4b: January surge (optional) ----
+# DPH reports rose from 211 (Jan 6) to 876 (Feb 3). Infection to report takes
+# ~16 days in the model (12.8 days to symptom onset + report_lag), so the
+# reports of Jan 6-16 come from infections during the school break and the
+# reports of Jan 16 - Feb 3 from infections after schools reopened.
+# Step 4b adds extra contacts in two windows (ASSUMPTIONS, from press releases):
+#   community: holiday gatherings and church services during the school break
+#   school:    the first weeks after schools reopened (lower adherence to
+#              quarantine is not in STRIDE; extra contact is used as a proxy)
+# STRIDE multiplies contacts by (1 - value), so x extra contacts are passed as
+# value -x (x = 0.5 -> 1.5 times the contacts). A window runs from its first
+# date up to the day before its second date. School holidays stay as they are
+# in the calendar file (winter break Dec 22 - Jan 1; schools reopen Jan 2).
+surge_community_dates <- c("2025-12-20", "2026-01-05")  # assumption: holiday period
+surge_school_dates    <- c("2026-01-02", "2026-01-24")  # assumption: first 3 weeks after reopening
+grid_surge_community  <- c(0, 0.25, 0.5, 1.0)           # extra community contacts (0 = none)
+grid_surge_school     <- c(0, 0.25, 0.5, 1.0)           # extra school contacts (0 = none)
+num_seeds_surge       <- 40                             # 16 combinations x 40 seeds = 640 runs
 
 ## ---- step 2b: grids and school data ----
 grid_hesitancy_uptake    <- c(0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.0)
@@ -598,6 +622,19 @@ step3_param$vaccine_hesitancy_uptake       <- step2b_best$vaccine_hesitancy_upta
 step3_param$vaccine_hesitancy_num_clusters <- step2b_best$vaccine_hesitancy_num_clusters
 step3_param$vaccine_hesitancy_cluster_rate <- step3_cluster_rate
 step3_param$tracing_efficiency_other       <- step3_tracing_other
+
+# second round: keep the January surge of step 4b (if it has been run)
+if (file.exists(file.path(calib_dir, "step4b_best.csv"))) {
+  step4b_keep <- read.csv(file.path(calib_dir, "step4b_best.csv"), stringsAsFactors = FALSE)
+  step3_param$distancing_community_date  <- step4b_keep$community_dates
+  step3_param$distancing_community_ratio <- step4b_keep$community_ratio
+  step3_param$distancing_community_delay <- "0,0"
+  step3_param$distancing_school_date     <- step4b_keep$school_dates
+  step3_param$distancing_school_ratio    <- step4b_keep$school_ratio
+  step3_param$distancing_school_delay    <- "0,0"
+  cat(sprintf("[step 3] with the January surge of step 4b: extra community contacts %.2f, extra school contacts %.2f\n",
+              step4b_keep$community_extra, step4b_keep$school_extra))
+}
 step3_param$immunity_distribution_file     <- step3_files          # the scanned parameter
 step3_numeric <- unlist(step3_param[sapply(step3_param, is.numeric)])
 if (any(abs(step3_numeric) >= 1e5, na.rm = TRUE)) stop("a numeric parameter >= 1e5 would be written as 1e+05 (read as 1 by STRIDE)")
@@ -706,6 +743,19 @@ step4_param$vaccine_hesitancy_uptake       <- step2b_best$vaccine_hesitancy_upta
 step4_param$vaccine_hesitancy_num_clusters <- step2b_best$vaccine_hesitancy_num_clusters
 step4_param$vaccine_hesitancy_cluster_rate <- step2b_best$vaccine_hesitancy_cluster_rate
 step4_param$tracing_efficiency_other       <- grid_tracing_other   # scanned
+
+# second round: keep the January surge of step 4b (if it has been run)
+if (file.exists(file.path(calib_dir, "step4b_best.csv"))) {
+  step4b_keep <- read.csv(file.path(calib_dir, "step4b_best.csv"), stringsAsFactors = FALSE)
+  step4_param$distancing_community_date  <- step4b_keep$community_dates
+  step4_param$distancing_community_ratio <- step4b_keep$community_ratio
+  step4_param$distancing_community_delay <- "0,0"
+  step4_param$distancing_school_date     <- step4b_keep$school_dates
+  step4_param$distancing_school_ratio    <- step4b_keep$school_ratio
+  step4_param$distancing_school_delay    <- "0,0"
+  cat(sprintf("[step 4] with the January surge of step 4b: extra community contacts %.2f, extra school contacts %.2f\n",
+              step4b_keep$community_extra, step4b_keep$school_extra))
+}
 step4_numeric <- unlist(step4_param[sapply(step4_param, is.numeric)])
 if (any(abs(step4_numeric) >= 1e5, na.rm = TRUE)) stop("a numeric parameter >= 1e5 would be written as 1e+05 (read as 1 by STRIDE)")
 step4_design  <- .rstride$get_full_grid_exp_design(exp_param_list = step4_param, num_rng_seeds = step4_param$num_rng_seeds)
@@ -780,6 +830,166 @@ if (step4_best$tracing_other %in% range(grid_tracing_other)) message("CHECK: tra
 
 
 #############################################################################
+## STEP 4b: JANUARY SURGE (OPTIONAL)                                      ####
+#############################################################################
+# PURPOSE  Try to reproduce the January surge in the DPH reports with extra
+#          contacts in two windows (see STEP 0, "step 4b"):
+#            community contacts during the school break (holiday gatherings)
+#            school contacts in the first weeks after reopening
+#          Every combination of grid_surge_community x grid_surge_school is
+#          simulated with the step-4 tracing value and scored as in step 4
+#          (curve + share traced + final size + take-off). The (0, 0) row is the
+#          model without a surge, for comparison.
+#          The windows are assumptions; only the two strengths are fitted.
+# INPUTS   steps 1-4; surge windows, grids and seeds (STEP 0)
+# OUTPUTS  calib_dir/step4b_runs.csv (one row per run),
+#          calib_dir/step4b_scores.csv (one row per combination, best first),
+#          calib_dir/step4b_best.csv (chosen extra contacts, windows and the
+#            calendar values; read by steps 3, 4 and 5),
+#          calib_dir/step4b_cumulative_cases.pdf (no surge vs best surge vs DPH)
+#
+# CHECK BEFORE CONTINUING
+#   - the calendar of one run (calendar_..._param.csv and .pdf in its run folder):
+#     extra contacts (negative values) only inside the two windows, school
+#     holidays unchanged
+#   - the best row scores clearly better than the (0, 0) row, has >= 10 outbreak
+#     runs and is not at the edge of the grids (otherwise widen the grids)
+#   - the plot: does the best surge reproduce the rise of Jan 9 - Feb 3 without
+#     overshooting the final size?
+#   - top rows with close scores (difference < ~0.2): seed noise can decide the order
+#   - if a surge is kept: rerun step 4 (it then keeps the surge and refits tracing),
+#     then step 5. If no surge helps (best = 0, 0), delete calib_dir/step4b_best.csv.
+
+if (county_code != "SC") stop("steps 3-5 calibrate to the SC outbreak data: for other counties run steps 1, 2 and 2b only")
+step1_result <- read.csv(file.path(calib_dir, "step1_population.csv"), stringsAsFactors = FALSE)
+step2_result <- read.csv(file.path(calib_dir, "step2_disease.csv"), stringsAsFactors = FALSE)
+step3_result <- read.csv(file.path(calib_dir, "step3_adult_factor.csv"), stringsAsFactors = FALSE)
+step4_best   <- read.csv(file.path(calib_dir, "step4_best.csv"), stringsAsFactors = FALSE)
+if (file.exists(file.path(calib_dir, "step2b_best.csv"))) {
+  step2b_best <- read.csv(file.path(calib_dir, "step2b_best.csv"))
+} else {
+  step2b_best <- data.frame(vaccine_hesitancy_uptake       = fixed$vaccine_hesitancy_uptake,
+                            vaccine_hesitancy_num_clusters = step1_result$cluster_schools,
+                            vaccine_hesitancy_cluster_rate = fixed$vaccine_hesitancy_cluster_rate)
+}
+
+# 4b-1. run STRIDE for every combination of extra community and school contacts
+step4b_param <- sc_param_base
+step4b_param$num_rng_seeds                  <- num_seeds_surge
+step4b_param$population_file                <- step1_result$pop_file
+step4b_param$disease_config_file            <- step2_result$disease_file
+step4b_param$immunity_distribution_file     <- step3_result$adult_file
+step4b_param$vaccine_hesitancy_uptake       <- step2b_best$vaccine_hesitancy_uptake
+step4b_param$vaccine_hesitancy_num_clusters <- step2b_best$vaccine_hesitancy_num_clusters
+step4b_param$vaccine_hesitancy_cluster_rate <- step2b_best$vaccine_hesitancy_cluster_rate
+step4b_param$tracing_efficiency_other       <- step4_best$tracing_other
+# calendar values as text "value at the first date,value at the second date":
+# "-0.5,0" = 1.5 times the contacts from the first date, back to normal at the second
+step4b_param$distancing_community_date      <- paste(surge_community_dates, collapse = ",")
+step4b_param$distancing_community_ratio     <- paste0(-grid_surge_community, ",0")    # scanned
+step4b_param$distancing_community_delay     <- "0,0"
+step4b_param$distancing_school_date         <- paste(surge_school_dates, collapse = ",")
+step4b_param$distancing_school_ratio        <- paste0(-grid_surge_school, ",0")       # scanned
+step4b_param$distancing_school_delay        <- "0,0"
+step4b_numeric <- unlist(step4b_param[sapply(step4b_param, is.numeric)])
+if (any(abs(step4b_numeric) >= 1e5, na.rm = TRUE)) stop("a numeric parameter >= 1e5 would be written as 1e+05 (read as 1 by STRIDE)")
+set.seed(2026)   # fixes which rng seeds go to which combination
+step4b_design  <- .rstride$get_full_grid_exp_design(exp_param_list = step4b_param, num_rng_seeds = step4b_param$num_rng_seeds)
+step4b_project <- run_rStride(step4b_design, '_calib_SC_step4b_surge', remove_run_output = FALSE,
+                              num_parallel_workers = num_parallel_workers)
+
+# 4b-2. per run: same measures as in step 4
+step4b_summary <- read.csv(file.path(step4b_project, paste0(basename(step4b_project), "_summary.csv")), stringsAsFactors = FALSE)
+cum_cols    <- paste0("cum_", format(obs$date, "%Y%m%d"))
+step4b_runs <- data.frame()
+for (i in seq_len(nrow(step4b_summary))) {
+  run_dir <- step4b_summary$output_prefix[i]
+  log_txt <- readLines(file.path(run_dir, "event_log.txt"), warn = FALSE)
+  cases   <- strsplit(log_txt[startsWith(log_txt, "[PRIM]") | startsWith(log_txt, "[TRAN]")], " ", fixed = TRUE)
+  id      <- as.integer(sapply(cases, `[`, 2))
+  age     <- as.integer(sapply(cases, `[`, 4))
+  inf_day <- as.integer(sapply(cases, `[`, 7))
+  onset   <- as.integer(sapply(cases, `[`, 11))
+  trace   <- strsplit(log_txt[startsWith(log_txt, "[TRACE]")], " ", fixed = TRUE)
+  traced  <- unique(as.integer(sapply(trace, `[`, 2))[sapply(trace, `[`, 6) != "Index" & sapply(trace, `[`, 4) == "true"])
+  first   <- head(order(inf_day), num_obs_cases)
+  report_date <- as.Date(step4b_summary$start_date[i]) + inf_day + onset + report_lag
+  cum     <- findInterval(obs$date, sort(report_date))
+  step4b_runs <- rbind(step4b_runs, data.frame(
+    run                = basename(run_dir),
+    community_extra    = -as.numeric(sub(",.*", "", step4b_summary$distancing_community_ratio[i])),
+    school_extra       = -as.numeric(sub(",.*", "", step4b_summary$distancing_school_ratio[i])),
+    num_cases          = length(id),
+    outbreak           = length(id) >= min_outbreak_size,
+    adult_share_first  = mean(age[first] >= 18),
+    share_traced_first = mean(id[first] %in% traced),
+    t(setNames(cum, cum_cols)), check.names = FALSE))
+}
+write.csv(step4b_runs, file.path(calib_dir, "step4b_runs.csv"), row.names = FALSE)
+
+# 4b-3. medians per combination (outbreak runs only) and score (as in step 4)
+step4b_scores      <- aggregate(cbind(n_outbreak = outbreak) ~ community_extra + school_extra, data = step4b_runs, FUN = sum)
+step4b_scores$runs <- aggregate(outbreak ~ community_extra + school_extra, data = step4b_runs, FUN = length)$outbreak
+step4b_ok  <- step4b_runs[step4b_runs$outbreak, ]
+step4b_med <- aggregate(step4b_ok[, c("num_cases", "adult_share_first", "share_traced_first", cum_cols)],
+                        by = list(community_extra = step4b_ok$community_extra, school_extra = step4b_ok$school_extra),
+                        FUN = median)
+step4b_scores <- merge(step4b_scores, step4b_med, all.x = TRUE)
+step4b_scores$p_outbreak     <- step4b_scores$n_outbreak / step4b_scores$runs
+step4b_scores$score_curve    <- rowMeans((log1p(as.matrix(step4b_scores[, cum_cols])) -
+                                          matrix(log1p(obs$cum_cases), nrow(step4b_scores), length(cum_cols), byrow = TRUE))^2)
+step4b_scores$score_traced   <- (log(step4b_scores$share_traced_first) - log(target_share_in_quarantine))^2
+step4b_scores$score_final    <- (log(step4b_scores$num_cases) - log(target_final_size))^2
+step4b_scores$score_outbreak <- ifelse(step4b_scores$p_outbreak < min_p_outbreak,
+                                       log(min_p_outbreak / pmax(step4b_scores$p_outbreak, 0.01))^2, 0)
+step4b_scores$score          <- ifelse(step4b_scores$n_outbreak >= min_outbreak_runs,
+                                       step4b_scores$score_curve + step4b_scores$score_traced +
+                                       step4b_scores$score_final + step4b_scores$score_outbreak, NA)
+step4b_scores <- step4b_scores[order(step4b_scores$score, na.last = TRUE), ]
+write.csv(step4b_scores, file.path(calib_dir, "step4b_scores.csv"), row.names = FALSE)
+print(head(step4b_scores[, c("community_extra", "school_extra", "n_outbreak", "p_outbreak", "num_cases",
+                             "cum_20260109", "cum_20260116", "cum_20260127", "cum_20260203", "adult_share_first",
+                             "share_traced_first", "score_curve", "score_final", "score")], 16),
+      row.names = FALSE, digits = 3)
+cat("DPH: Jan 9 310, Jan 16 558, Jan 27 789, Feb 3 876, final 997\n")
+
+# 4b-4. best combination
+if (is.na(step4b_scores$score[1])) stop("no combination has >= 10 outbreak runs: add seeds or change the grids")
+step4b_none  <- step4b_scores[step4b_scores$community_extra == 0 & step4b_scores$school_extra == 0, ]
+step4b_best  <- data.frame(community_extra = step4b_scores$community_extra[1],
+                           school_extra    = step4b_scores$school_extra[1],
+                           community_dates = paste(surge_community_dates, collapse = ","),
+                           community_ratio = paste0(-step4b_scores$community_extra[1], ",0"),
+                           school_dates    = paste(surge_school_dates, collapse = ","),
+                           school_ratio    = paste0(-step4b_scores$school_extra[1], ",0"),
+                           tracing_other_used = step4_best$tracing_other,
+                           score = step4b_scores$score[1], score_no_surge = step4b_none$score,
+                           project = basename(step4b_project))
+write.csv(step4b_best, file.path(calib_dir, "step4b_best.csv"), row.names = FALSE)
+print(step4b_best)
+if (step4b_best$community_extra == 0 && step4b_best$school_extra == 0) message("CHECK: no surge fits best: delete step4b_best.csv")
+if (step4b_best$community_extra == max(grid_surge_community)) message("CHECK: extra community contacts at the edge of the grid")
+if (step4b_best$school_extra == max(grid_surge_school))       message("CHECK: extra school contacts at the edge of the grid")
+
+# 4b-5. cumulative curves: runs of the best combination (grey), median without
+#       surge (blue), median of the best combination (black), DPH (red)
+step4b_best_ok <- step4b_ok[step4b_ok$community_extra == step4b_best$community_extra &
+                            step4b_ok$school_extra == step4b_best$school_extra, ]
+pdf(file.path(calib_dir, "step4b_cumulative_cases.pdf"), 8, 5)
+matplot(obs$date, t(step4b_best_ok[, cum_cols]), type = "l", lty = 1, col = "grey80", xlab = "report date",
+        ylab = "cumulative cases", ylim = c(0, max(c(obs$cum_cases, unlist(step4b_best_ok[, cum_cols])))),
+        main = sprintf("extra community contacts %.2f, extra school contacts %.2f",
+                       step4b_best$community_extra, step4b_best$school_extra))
+lines(obs$date, unlist(step4b_none[, cum_cols]), lwd = 2, col = "blue")
+lines(obs$date, unlist(step4b_scores[1, cum_cols]), lwd = 2)
+points(obs$date, obs$cum_cases, col = "red", pch = 16)
+abline(v = as.Date(c(surge_community_dates, surge_school_dates)) + 16, lty = 3)   # windows shifted by ~16 days (infection to report)
+legend("topleft", c("outbreak runs, best", "median, no surge", "median, best", "DPH"),
+       col = c("grey70", "blue", "black", "red"), lty = c(1, 1, 1, NA), pch = c(NA, NA, NA, 16), bty = "n")
+dev.off()
+
+
+#############################################################################
 ## STEP 5: CHECK RUN AND CALIBRATED VALUES                                ####
 #############################################################################
 # PURPOSE  Run the chosen values with 100 seeds and compare the model with every
@@ -797,8 +1007,9 @@ if (step4_best$tracing_other %in% range(grid_tracing_other)) message("CHECK: tra
 #   - adult share within 2 percentage points of 8.7%; otherwise go back to
 #     step 3 (it uses the step-4 values), then steps 4 and 5
 #   - share traced close to 50%
-#   - the cumulative curve: the model is not expected to reproduce the January
-#     surge (accepted limitation); the plot shows how far it is off
+#   - the cumulative curve: without step 4b the model is not expected to
+#     reproduce the January surge (accepted limitation); with step 4b, compare
+#     the rise of Jan 9 - Feb 3 with the DPH reports
 #   - coverage ages 5-17 vs 88.8% (DPH 2025-26; 82% before step 2b was added, Nov 2026)
 
 if (county_code != "SC") stop("steps 3-5 calibrate to the SC outbreak data: for other counties run steps 1, 2 and 2b only")
@@ -806,6 +1017,7 @@ step1_result <- read.csv(file.path(calib_dir, "step1_population.csv"), stringsAs
 step2_result <- read.csv(file.path(calib_dir, "step2_disease.csv"), stringsAsFactors = FALSE)
 step3_result <- read.csv(file.path(calib_dir, "step3_adult_factor.csv"), stringsAsFactors = FALSE)
 step4_best   <- read.csv(file.path(calib_dir, "step4_best.csv"), stringsAsFactors = FALSE)
+step4b_used  <- file.exists(file.path(calib_dir, "step4b_best.csv"))   # January surge (optional)
 if (file.exists(file.path(calib_dir, "step2b_best.csv"))) {
   step2b_best <- read.csv(file.path(calib_dir, "step2b_best.csv"))
   step2b_source <- "step 2b"
@@ -826,6 +1038,19 @@ step5_param$vaccine_hesitancy_uptake       <- step2b_best$vaccine_hesitancy_upta
 step5_param$vaccine_hesitancy_num_clusters <- step2b_best$vaccine_hesitancy_num_clusters
 step5_param$vaccine_hesitancy_cluster_rate <- step2b_best$vaccine_hesitancy_cluster_rate
 step5_param$tracing_efficiency_other       <- step4_best$tracing_other
+
+# second round: keep the January surge of step 4b (if it has been run)
+if (file.exists(file.path(calib_dir, "step4b_best.csv"))) {
+  step4b_keep <- read.csv(file.path(calib_dir, "step4b_best.csv"), stringsAsFactors = FALSE)
+  step5_param$distancing_community_date  <- step4b_keep$community_dates
+  step5_param$distancing_community_ratio <- step4b_keep$community_ratio
+  step5_param$distancing_community_delay <- "0,0"
+  step5_param$distancing_school_date     <- step4b_keep$school_dates
+  step5_param$distancing_school_ratio    <- step4b_keep$school_ratio
+  step5_param$distancing_school_delay    <- "0,0"
+  cat(sprintf("[step 5] with the January surge of step 4b: extra community contacts %.2f, extra school contacts %.2f\n",
+              step4b_keep$community_extra, step4b_keep$school_extra))
+}
 step5_numeric <- unlist(step5_param[sapply(step5_param, is.numeric)])
 if (any(abs(step5_numeric) >= 1e5, na.rm = TRUE)) stop("a numeric parameter >= 1e5 would be written as 1e+05 (read as 1 by STRIDE)")
 step5_design  <- .rstride$get_full_grid_exp_design(exp_param_list = step5_param, num_rng_seeds = step5_param$num_rng_seeds)
@@ -914,6 +1139,14 @@ calibrated_parameters <- data.frame(
              "input", "input (school data)",
              "fixed", step2b_source, step2b_source, step2b_source, "fixed (scenario parameter)", "step 4", "fixed", "fixed", "fixed",
              "fixed", "fixed", "fixed"))
+if (step4b_used) {   # January surge: the calendar parameters to copy into the simulation scripts
+  calibrated_parameters <- rbind(calibrated_parameters, data.frame(
+    parameter = c("distancing_community_date", "distancing_community_ratio", "distancing_community_delay",
+                  "distancing_school_date", "distancing_school_ratio", "distancing_school_delay"),
+    value     = c(step4b_keep$community_dates, step4b_keep$community_ratio, "0,0",
+                  step4b_keep$school_dates, step4b_keep$school_ratio, "0,0"),
+    source    = "step 4b (windows: assumption; strengths: fitted)"))
+}
 write.csv(calibrated_parameters, file.path(calib_dir, "calibrated_parameters.csv"), row.names = FALSE)
 print(calibrated_parameters, row.names = FALSE)
 
