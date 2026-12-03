@@ -462,7 +462,7 @@ if (any(abs(step2b_numeric) >= 1e5, na.rm = TRUE)) stop("a numeric parameter >= 
 set.seed(2026)   # fixes which rng seeds go to which combination, so a rerun gives the same result
 step2b_design  <- .rstride$get_full_grid_exp_design(exp_param_list = step2b_param, num_rng_seeds = step2b_param$num_rng_seeds)
 step2b_project <- run_rStride(step2b_design, paste0('_calib_', county_code, '_step2b_school_coverage'),
-                              remove_run_output = FALSE, num_parallel_workers = num_parallel_workers)
+                              remove_run_output = TRUE, num_parallel_workers = num_parallel_workers)
 
 # 2b-4. per run: hesitancy gap at ages 5-6, concentration in the lowest schools, school coverage
 step2b_summary <- read.csv(file.path(step2b_project, paste0(basename(step2b_project), "_summary.csv")), stringsAsFactors = FALSE)
@@ -656,7 +656,7 @@ step3_param$immunity_distribution_file     <- step3_files          # the scanned
 step3_numeric <- unlist(step3_param[sapply(step3_param, is.numeric)])
 if (any(abs(step3_numeric) >= 1e5, na.rm = TRUE)) stop("a numeric parameter >= 1e5 would be written as 1e+05 (read as 1 by STRIDE)")
 step3_design  <- .rstride$get_full_grid_exp_design(exp_param_list = step3_param, num_rng_seeds = step3_param$num_rng_seeds)
-step3_project <- run_rStride(step3_design, '_calib_SC_step3_adult', remove_run_output = FALSE,
+step3_project <- run_rStride(step3_design, '_calib_SC_step3_adult', remove_run_output = TRUE,
                              num_parallel_workers = num_parallel_workers)
 
 # 3c. adult share among the first 997 cases of every run
@@ -776,7 +776,7 @@ if (file.exists(file.path(calib_dir, "step4b_best.csv"))) {
 step4_numeric <- unlist(step4_param[sapply(step4_param, is.numeric)])
 if (any(abs(step4_numeric) >= 1e5, na.rm = TRUE)) stop("a numeric parameter >= 1e5 would be written as 1e+05 (read as 1 by STRIDE)")
 step4_design  <- .rstride$get_full_grid_exp_design(exp_param_list = step4_param, num_rng_seeds = step4_param$num_rng_seeds)
-step4_project <- run_rStride(step4_design, '_calib_SC_step4_cluster_tracing', remove_run_output = FALSE,
+step4_project <- run_rStride(step4_design, '_calib_SC_step4_cluster_tracing', remove_run_output = TRUE,
                              num_parallel_workers = num_parallel_workers)
 
 # 4b. per run: size, adult share, share traced, cumulative cases by onset date (obs), coverage
@@ -923,7 +923,7 @@ step4b_numeric <- unlist(step4b_param[sapply(step4b_param, is.numeric)])
 if (any(abs(step4b_numeric) >= 1e5, na.rm = TRUE)) stop("a numeric parameter >= 1e5 would be written as 1e+05 (read as 1 by STRIDE)")
 set.seed(2026)   # fixes which rng seeds go to which combination
 step4b_design  <- .rstride$get_full_grid_exp_design(exp_param_list = step4b_param, num_rng_seeds = step4b_param$num_rng_seeds)
-step4b_project <- run_rStride(step4b_design, paste0('_calib_SC_step4b_surge_', step4b_tag), remove_run_output = FALSE,
+step4b_project <- run_rStride(step4b_design, paste0('_calib_SC_step4b_surge_', step4b_tag), remove_run_output = TRUE,
                               num_parallel_workers = num_parallel_workers)
 
 # 4b-2. per run: same measures as in step 4
@@ -1137,7 +1137,7 @@ if (file.exists(file.path(calib_dir, "step4b_best.csv"))) {
 step5_numeric <- unlist(step5_param[sapply(step5_param, is.numeric)])
 if (any(abs(step5_numeric) >= 1e5, na.rm = TRUE)) stop("a numeric parameter >= 1e5 would be written as 1e+05 (read as 1 by STRIDE)")
 step5_design  <- .rstride$get_full_grid_exp_design(exp_param_list = step5_param, num_rng_seeds = step5_param$num_rng_seeds)
-step5_project <- run_rStride(step5_design, '_calib_SC_step5_check', remove_run_output = FALSE,
+step5_project <- run_rStride(step5_design, '_calib_SC_step5_check', remove_run_output = TRUE,
                              num_parallel_workers = num_parallel_workers)
 
 # 5b. per run: same measures as in step 4
@@ -1330,7 +1330,7 @@ for (region in regions_transfer) {
   set.seed(2026)
   step6_design  <- .rstride$get_full_grid_exp_design(exp_param_list = step6_param, num_rng_seeds = step6_param$num_rng_seeds)
   step6_project <- run_rStride(step6_design, paste0('_calib_', region, '_step6_transfer'),
-                               remove_run_output = FALSE, num_parallel_workers = num_parallel_workers)
+                               remove_run_output = TRUE, num_parallel_workers = num_parallel_workers)
 
   # 6c. per run: hesitancy gap at ages 5-6 and coverage at the ages of the region's data
   step6_summary <- read.csv(file.path(step6_project, paste0(basename(step6_project), "_summary.csv")), stringsAsFactors = FALSE)
