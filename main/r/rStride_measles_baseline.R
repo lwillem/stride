@@ -119,11 +119,11 @@ exp_param_list$isolation_duration_contact   <- 21    # days (measles quarantine)
 # num_rng_seeds: 100 for all counties (same precision for P(outbreak) across counties)
 # remove rows to run fewer counties
 county_param <- rbind(
-  data.frame(county = "CT", vaccine_hesitancy_rate = 0.05 , vaccine_hesitancy_uptake = 0.8, vaccine_hesitancy_cluster_uptake = 0.5, vaccine_hesitancy_num_clusters =  6, vaccine_hesitancy_cluster_rate = 0.45, num_rng_seeds = 100),  # own policy: P1 medical only
-  data.frame(county = "ME", vaccine_hesitancy_rate = 0.105, vaccine_hesitancy_uptake = 0.8, vaccine_hesitancy_cluster_uptake = 0.5, vaccine_hesitancy_num_clusters =  1, vaccine_hesitancy_cluster_rate = 0.45, num_rng_seeds = 100),  # own policy: P1 medical only
-  data.frame(county = "MN", vaccine_hesitancy_rate = 0.062, vaccine_hesitancy_uptake = 0.5, vaccine_hesitancy_cluster_uptake = 0, vaccine_hesitancy_num_clusters = 31, vaccine_hesitancy_cluster_rate = 0.45, num_rng_seeds = 100),  # own policy: P2 notarized exemption
-  data.frame(county = "OH", vaccine_hesitancy_rate = 0.122, vaccine_hesitancy_uptake = 0.3, vaccine_hesitancy_cluster_uptake = 0, vaccine_hesitancy_num_clusters = 30, vaccine_hesitancy_cluster_rate = 0.45, num_rng_seeds = 100),  # own policy: P3 easy statement
-  data.frame(county = "TX", vaccine_hesitancy_rate = 0.117, vaccine_hesitancy_uptake = 0.5, vaccine_hesitancy_cluster_uptake = 0, vaccine_hesitancy_num_clusters =  1, vaccine_hesitancy_cluster_rate = 0.45, num_rng_seeds = 100),  # own policy: P2 notarized exemption
+  # data.frame(county = "CT", vaccine_hesitancy_rate = 0.05 , vaccine_hesitancy_uptake = 0.8, vaccine_hesitancy_cluster_uptake = 0.5, vaccine_hesitancy_num_clusters =  6, vaccine_hesitancy_cluster_rate = 0.45, num_rng_seeds = 100),  # own policy: P1 medical only
+  # data.frame(county = "ME", vaccine_hesitancy_rate = 0.105, vaccine_hesitancy_uptake = 0.8, vaccine_hesitancy_cluster_uptake = 0.5, vaccine_hesitancy_num_clusters =  1, vaccine_hesitancy_cluster_rate = 0.45, num_rng_seeds = 100),  # own policy: P1 medical only
+  # data.frame(county = "MN", vaccine_hesitancy_rate = 0.062, vaccine_hesitancy_uptake = 0.5, vaccine_hesitancy_cluster_uptake = 0, vaccine_hesitancy_num_clusters = 31, vaccine_hesitancy_cluster_rate = 0.45, num_rng_seeds = 100),  # own policy: P2 notarized exemption
+  # data.frame(county = "OH", vaccine_hesitancy_rate = 0.122, vaccine_hesitancy_uptake = 0.3, vaccine_hesitancy_cluster_uptake = 0, vaccine_hesitancy_num_clusters = 30, vaccine_hesitancy_cluster_rate = 0.45, num_rng_seeds = 100),  # own policy: P3 easy statement
+  # data.frame(county = "TX", vaccine_hesitancy_rate = 0.117, vaccine_hesitancy_uptake = 0.5, vaccine_hesitancy_cluster_uptake = 0, vaccine_hesitancy_num_clusters =  1, vaccine_hesitancy_cluster_rate = 0.45, num_rng_seeds = 100),  # own policy: P2 notarized exemption
   data.frame(county = "SC", vaccine_hesitancy_rate = 0.15 , vaccine_hesitancy_uptake = 0.5, vaccine_hesitancy_cluster_uptake = 0, vaccine_hesitancy_num_clusters =  7, vaccine_hesitancy_cluster_rate = 0.45, num_rng_seeds = 100)  # own policy: P2 notarized exemption
 )
 

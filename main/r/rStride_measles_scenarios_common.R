@@ -29,12 +29,12 @@ source('./bin/rstride/rStride.R')
 # county input files (the same in every scenario)
 get_measles_county_files <- function(county){
   files <- list(
-    CT = c("pop_usa_ct_fairfield_c1000_hhdense.csv",   "contact_matrix_usa_ct_fairfield_c1000.xml",   "CT_20261022_164142_r0_disease_measles_usa.xml"),
-    ME = c("pop_usa_me_piscataquis_c1000_hhdense.csv", "contact_matrix_usa_me_piscataquis_c1000.xml", "ME_20261023_081954_r0_disease_measles_usa.xml"),
-    MN = c("pop_usa_mn_hennepin_c1000_hhdense.csv",    "contact_matrix_usa_mn_hennepin_c1000.xml",    "MN_20261022_192758_r0_disease_measles_usa.xml"),
-    OH = c("pop_usa_oh_cuyahoga_c1000_hhdense.csv",    "contact_matrix_usa_oh_cuyahoga_c1000.xml",    "OH_20261022_232515_r0_disease_measles_usa.xml"),
-    TX = c("pop_usa_tx_gaines_c1000_hhdense.csv",      "contact_matrix_usa_tx_gaines_c1000.xml",      "TX_20261023_111153_r0_disease_measles_usa.xml"),
-    SC = c("pop_usa_sc_spartanburg_c1000_hhdense.csv", "contact_matrix_usa_sc_spartanburg_c1000.xml", "SC_20261019_191754_r0_disease_measles_usa.xml")
+    CT = c("pop_usa_ct_fairfield_c1000_hhdense.csv",   "contact_matrix_usa_ct_fairfield_c1000_v2.xml",   "CT_20261022_164142_r0_disease_measles_usa.xml"),
+    ME = c("pop_usa_me_piscataquis_c1000_hhdense.csv", "contact_matrix_usa_me_piscataquis_c1000_v2.xml", "ME_20261023_081954_r0_disease_measles_usa.xml"),
+    MN = c("pop_usa_mn_hennepin_c1000_hhdense.csv",    "contact_matrix_usa_mn_hennepin_c1000_v2.xml",    "MN_20261022_192758_r0_disease_measles_usa.xml"),
+    OH = c("pop_usa_oh_cuyahoga_c1000_hhdense.csv",    "contact_matrix_usa_oh_cuyahoga_c1000_v2.xml",    "OH_20261022_232515_r0_disease_measles_usa.xml"),
+    TX = c("pop_usa_tx_gaines_c1000_hhdense.csv",      "contact_matrix_usa_tx_gaines_c1000_v2.xml",      "TX_20261023_111153_r0_disease_measles_usa.xml"),
+    SC = c("pop_usa_sc_spartanburg_c1000_hhdense.csv", "contact_matrix_usa_sc_spartanburg_c1000_v2.xml", "SC_20261113_110514_r0_disease_measles_usa.xml")
   )
   f <- files[[county]]
   if(is.null(f)) stop("unknown county: ", county)
