@@ -49,8 +49,10 @@
 #     opt/stride as working directory.
 #   - Run STEP W0, then ONE step at a time; read the "CHECK BEFORE CONTINUING"
 #     list of a step before running the next one.
-#   - Every step writes its results to waves_dir; the next step reads them
-#     from there. You can close R between steps: run STEP W0 again first.
+#   - Steps 1-3 and 2b are read from base_calib_dir (inputs); every step of this
+#     script writes its results to waves_dir (a new folder per day) and the next
+#     step reads them from there. You can close R between steps: run STEP W0 again
+#     first, and on another day set waves_dir to the folder of the earlier steps.
 #   - Run folders are deleted after they have been read (keep_run_output).
 #
 # HOW R IS ESTIMATED (the same calculations for data and model)
@@ -94,8 +96,17 @@ rm(list = ls())
 source('./bin/rstride/rStride.R')
 
 ## ---- folders ----
-base_calib_dir       <- paste0("sim_output/", Sys.Date(), "_calibration_SC")   # calib_dir of rStride_measles_calibrate_sc.R (steps 1-3, 2b)
-waves_dir            <- file.path(base_calib_dir, "waves")        # all results of this script
+# base_calib_dir: INPUTS only. The calib_dir of rStride_measles_calibrate_sc.R with the
+#   results of steps 1-3 and 2b (population, disease file, hesitancy and clusters,
+#   adult immunity file). Change it only after rerunning those steps (new population,
+#   contact matrix, immunity files, exemption rates or school targets).
+# waves_dir: OUTPUTS of this script, one folder per day. To continue on another day,
+#   set waves_dir to the folder of the earlier steps (W2 reads W1, W3 reads W2, ...).
+base_calib_dir       <- "sim_output/2026-12-07_calibration_SC"
+waves_dir            <- paste0("sim_output/", Sys.Date(), "_waves_SC")
+for (base_file in c("step1_population.csv", "step2_disease.csv", "step2b_best.csv", "step3_adult_factor.csv")) {
+  if (!file.exists(file.path(base_calib_dir, base_file))) stop(file.path(base_calib_dir, base_file), " not found: check base_calib_dir")
+}
 num_parallel_workers <- 3
 keep_run_output      <- FALSE   # TRUE: keep the run folders (event logs) after a step has read them
 dir.create(waves_dir, showWarnings = FALSE, recursive = TRUE)
